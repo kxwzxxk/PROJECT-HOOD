@@ -1,0 +1,87 @@
+
+name: Unpack PROJECT HOOD archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Extract project archive
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path, PurePosixPath
+          import stat
+
+          archive = Path("PROJECT_HOOD_Demo_0_9_FINAL_TEST_v2.zip")
+
+          if not archive.exists():
+              raise SystemExit("Archive not found!")
+
+          with zipfile.ZipFile(archive) as z:
+              files = [i for i in z.infolist() if not i.is_dir()]
+
+              if not files:
+                  raise SystemExit("Archive is empty!")
+
+              paths = [PurePosixPath(i.filename) for i in files]
+
+              if any(p.is_absolute() or ".." in p.parts for p in paths):
+                  raise SystemExit("Unsafe archive path!")
+
+              roots = {p.parts[0] for p in paths if p.parts}
+
+              if len(roots) != 1:
+                  raise SystemExit("Unexpected archive structure!")
+
+              root = next(iter(roots))
+              count = 0
+
+              for info, path in zip(files, paths):
+                  if len(path.parts) < 2 or path.parts[0] != root:
+                      raise SystemExit("Unexpected file path!")
+
+                  mode = info.external_attr >> 16
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit("Symlinks are not allowed!")
+
+                  relative = Path(*path.parts[1:])
+                  if not relative.parts:
+                      continue
+
+                  target = Path.cwd() / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(z.read(info))
+                  count += 1
+
+          print(f"Extracted {count} files.")
+          PY
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+
+          git commit -m "Extract PROJECT HOOD source files"
+          git push
