@@ -1,0 +1,13 @@
+PROJECT HOOD — PROJECT COPYRIGHT NOTICE
+
+© 2026 PROJECT HOOD / @akqhood.
+
+Original game code, UI, project-specific gameplay logic, procedural meshes,
+procedural texture maps, and generated ambient audio in this build are project
+materials. All rights in third-party components remain with their respective
+owners and are used under their applicable licenses.
+
+This notice does not transfer ownership of third-party software or assets,
+does not replace their license terms, and does not guarantee that no claim will
+be made. See ASSET_LICENSES.md and licenses/ for the dependency register and
+license notices.
